@@ -94,4 +94,22 @@ h1 {
   text-shadow: 0 0 3px #000;
 }
 
+/* numero digitavel dentro da barra */
+.texto { gap: 3px; }
+.num {
+  width: 3ch;
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed rgba(255, 255, 255, .35);
+  color: #fff;
+  font: inherit;
+  text-align: center;
+  text-shadow: 0 0 3px #000;
+  padding: 0;
+  -moz-appearance: textfield;
+}
+.num::-webkit-outer-spin-button,
+.num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.num:focus { outline: none; border-bottom-color: #fff; background: rgba(0, 0, 0, .4); }
+
 #status { text-align: center; color: #444; font-size: 12px; margin-top: 40px; }

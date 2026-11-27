@@ -1,4 +1,4 @@
-// personagens da mesa (vida e pd maximos)
+// personagens da mesa (vida e pd maximos iniciais)
 const personagens = [
   { id: 'marina', nome: 'Marina', pv: 40, pd: 86 },
   { id: 'nora', nome: 'Nora', pv: 68, pd: 58 },
@@ -11,11 +11,25 @@ const SENHA = '0413';
 const BROKER = 'wss://broker.emqx.io:8084/mqtt';
 const TOPICO = 'limiar-rubro-mesa-7f3k/personagem/';
 
-// estado atual de cada um (comeca cheio, ou com o que ficou salvo no navegador)
+// garante que todo campo existe e faz sentido (versao antiga nao tinha maximo)
+function normalizar(p, d) {
+  const n = (v, padrao) => (v !== '' && v != null && Number.isFinite(Number(v)) ? Math.round(Number(v)) : padrao);
+  const pvMax = Math.max(1, n(d.pvMax, p.pv));
+  const pdMax = Math.max(1, n(d.pdMax, p.pd));
+  return {
+    pv: Math.max(0, Math.min(pvMax, n(d.pv, pvMax))),
+    pvMax,
+    pd: Math.max(0, Math.min(pdMax, n(d.pd, pdMax))),
+    pdMax,
+  };
+}
+
+// estado de cada um: atual e maximo de pv e pd
+// comeca cheio, ou com o que ficou salvo no navegador
 const estado = {};
 for (const p of personagens) {
   const salvo = JSON.parse(localStorage.getItem('lr_' + p.id) || 'null');
-  estado[p.id] = salvo || { pv: p.pv, pd: p.pd };
+  estado[p.id] = normalizar(p, salvo || {});
 }
 
 let cliente = null;
@@ -82,6 +96,14 @@ function montar() {
     b.addEventListener('click', () => mudar(b.dataset.id, b.dataset.campo, Number(b.dataset.passo)));
   });
 
+  // digitar o valor: aplica no enter ou quando sai do campo
+  $('cards').querySelectorAll('.num').forEach((inp) => {
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+    inp.addEventListener('focus', () => inp.select());
+    inp.addEventListener('change', () => digitar(inp.dataset.id, inp.dataset.chave, inp.value));
+    inp.addEventListener('blur', () => desenhar(inp.dataset.id));
+  });
+
   for (const p of visiveis) desenhar(p.id);
 }
 
@@ -91,36 +113,52 @@ function linha(p, campo, classe) {
       <button class="seta" data-id="${p.id}" data-campo="${campo}" data-passo="-1">&#9664;</button>
       <div class="barra ${classe}" id="${p.id}-${campo}">
         <div class="preenche"></div>
-        <div class="texto"></div>
+        <div class="texto">
+          ${campo.toUpperCase()}:
+          <input class="num" type="number" inputmode="numeric" min="0" data-id="${p.id}" data-chave="${campo}">
+          /
+          <input class="num" type="number" inputmode="numeric" min="1" data-id="${p.id}" data-chave="${campo}Max">
+        </div>
       </div>
       <button class="seta" data-id="${p.id}" data-campo="${campo}" data-passo="1">&#9654;</button>
     </div>`;
 }
 
 function desenhar(id) {
-  const p = personagens.find((x) => x.id === id);
   for (const campo of ['pv', 'pd']) {
     const el = document.getElementById(`${id}-${campo}`);
     if (!el) continue;
     const atual = estado[id][campo];
-    const max = p[campo];
+    const max = estado[id][campo + 'Max'];
     el.querySelector('.preenche').style.width = (atual / max) * 100 + '%';
-    el.querySelector('.texto').textContent = `${campo.toUpperCase()}: ${atual}/${max}`;
+
+    // nao mexe no campo que a pessoa ta digitando
+    el.querySelectorAll('.num').forEach((inp) => {
+      if (document.activeElement === inp) return;
+      inp.value = estado[id][inp.dataset.chave];
+      inp.style.width = String(inp.value).length + 1 + 'ch';
+    });
   }
 }
 
 function mudar(id, campo, passo) {
-  const p = personagens.find((x) => x.id === id);
-  const novo = Math.max(0, Math.min(p[campo], estado[id][campo] + passo));
+  const novo = Math.max(0, Math.min(estado[id][campo + 'Max'], estado[id][campo] + passo));
   if (novo === estado[id][campo]) return;
   estado[id][campo] = novo;
-  guardar(id);
-  desenhar(id);
-  enviar(id);
+  salvarEnviar(id);
 }
 
-function guardar(id) {
+function digitar(id, chave, valor) {
+  if (valor.trim() === '' || !Number.isFinite(Number(valor))) return desenhar(id);
+  const p = personagens.find((x) => x.id === id);
+  estado[id] = normalizar(p, { ...estado[id], [chave]: valor });
+  salvarEnviar(id);
+}
+
+function salvarEnviar(id) {
   localStorage.setItem('lr_' + id, JSON.stringify(estado[id]));
+  desenhar(id);
+  enviar(id);
 }
 
 // ---------- tempo real ----------
@@ -144,10 +182,10 @@ function conectar() {
     const id = topico.split('/').pop();
     if (!estado[id]) return;
     try {
-      const dados = JSON.parse(msg.toString());
+      const p = personagens.find((x) => x.id === id);
+      estado[id] = normalizar(p, JSON.parse(msg.toString()));
       recebidos.add(id);
-      estado[id] = { pv: Number(dados.pv), pd: Number(dados.pd) };
-      guardar(id);
+      localStorage.setItem('lr_' + id, JSON.stringify(estado[id]));
       desenhar(id);
     } catch (e) {
       // mensagem quebrada, ignora
