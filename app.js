@@ -36,6 +36,10 @@ let cliente = null;
 let visiveis = [];
 const recebidos = new Set();
 
+// id dessa aba, pra nao aplicar de volta o que ela mesma mandou
+// (o eco chega atrasado e apagava o clique seguinte)
+const EU = Math.random().toString(36).slice(2);
+
 // ---------- login ----------
 
 const $ = (id) => document.getElementById(id);
@@ -110,7 +114,8 @@ function montar() {
 function linha(p, campo, classe) {
   return `
     <div class="linha">
-      <button class="seta" data-id="${p.id}" data-campo="${campo}" data-passo="-1">&#9664;</button>
+      <button class="seta dupla" data-id="${p.id}" data-campo="${campo}" data-passo="-5" title="-5">&#9664;&#9664;</button>
+      <button class="seta" data-id="${p.id}" data-campo="${campo}" data-passo="-1" title="-1">&#9664;</button>
       <div class="barra ${classe}" id="${p.id}-${campo}">
         <div class="preenche"></div>
         <div class="texto">
@@ -120,7 +125,8 @@ function linha(p, campo, classe) {
           <input class="num" type="number" inputmode="numeric" min="1" data-id="${p.id}" data-chave="${campo}Max">
         </div>
       </div>
-      <button class="seta" data-id="${p.id}" data-campo="${campo}" data-passo="1">&#9654;</button>
+      <button class="seta" data-id="${p.id}" data-campo="${campo}" data-passo="1" title="+1">&#9654;</button>
+      <button class="seta dupla" data-id="${p.id}" data-campo="${campo}" data-passo="5" title="+5">&#9654;&#9654;</button>
     </div>`;
 }
 
@@ -183,8 +189,10 @@ function conectar() {
     if (!estado[id]) return;
     try {
       const p = personagens.find((x) => x.id === id);
-      estado[id] = normalizar(p, JSON.parse(msg.toString()));
+      const dados = JSON.parse(msg.toString());
       recebidos.add(id);
+      if (dados.de === EU) return;
+      estado[id] = normalizar(p, dados);
       localStorage.setItem('lr_' + id, JSON.stringify(estado[id]));
       desenhar(id);
     } catch (e) {
@@ -197,7 +205,7 @@ function conectar() {
 
 function enviar(id) {
   if (!cliente || !cliente.connected) return;
-  cliente.publish(TOPICO + id, JSON.stringify(estado[id]), { retain: true, qos: 1 });
+  cliente.publish(TOPICO + id, JSON.stringify({ ...estado[id], de: EU }), { retain: true, qos: 1 });
 }
 
 // ---------- se ja tava logado ----------
