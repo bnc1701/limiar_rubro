@@ -1,0 +1,97 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-family: Georgia, 'Times New Roman', serif;
+  min-height: 100vh;
+}
+
+.tela { padding: 40px 20px; }
+.escondido { display: none; }
+
+h1 {
+  text-align: center;
+  letter-spacing: 4px;
+  font-weight: normal;
+  margin: 0 0 40px;
+}
+
+/* login */
+#login { display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+#login.escondido { display: none; }
+#form-login { display: flex; flex-direction: column; gap: 12px; width: 260px; }
+#form-login input, #form-login button {
+  padding: 10px;
+  background: #111;
+  border: 1px solid #333;
+  color: #fff;
+  font-size: 16px;
+  font-family: inherit;
+}
+#form-login button { cursor: pointer; }
+#form-login button:hover { background: #222; }
+#erro { color: #e33; text-align: center; min-height: 1em; margin: 0; }
+
+#sair {
+  position: absolute; top: 16px; right: 16px;
+  background: none; border: 1px solid #333; color: #888;
+  padding: 6px 12px; cursor: pointer; font-family: inherit;
+}
+#sair:hover { color: #fff; }
+
+/* cards dos personagens */
+#cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 40px;
+}
+
+.card { width: 260px; text-align: center; }
+
+.card img {
+  width: 200px;
+  height: 200px;
+  object-fit: cover;
+  border: 1px solid #222;
+  background: #0a0a0a;
+}
+
+.nome { font-size: 22px; margin: 12px 0 16px; }
+
+.linha { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+
+.seta {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0 4px;
+  user-select: none;
+}
+.seta:hover { color: #aaa; }
+
+.barra {
+  position: relative;
+  flex: 1;
+  height: 24px;
+  background: #1a1a1a;
+  border: 1px solid #333;
+  overflow: hidden;
+}
+
+.preenche { height: 100%; transition: width .2s; }
+.vida .preenche { background: #c00; }
+.pd .preenche { background: #1e5bd8; }
+
+.texto {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+  text-shadow: 0 0 3px #000;
+}
+
+#status { text-align: center; color: #444; font-size: 12px; margin-top: 40px; }
